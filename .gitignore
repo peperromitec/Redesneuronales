@@ -1,2 +1,33 @@
 /report/Report_Integrative_Activity.tex
 /report/references.bib
+
+# macOS (ya tienes un .DS_Store sin trackear en la raíz)
+.DS_Store
+
+# Entornos virtuales y Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# LaTeX (archivos temporales al compilar report/Report_Integrative_Activity.tex)
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+
+# Logs de TensorBoard / entrenamiento (por si usas tensorboard)
+logs/
+
+# Editores / IDE
+.vscode/
+.idea/

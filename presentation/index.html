@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Image and Synthetic Text Classification on Fashion-MNIST</title>
+<style>
+  :root {
+    --navy: #0F172A;
+    --slate: #334155;
+    --muted: #64748B;
+    --bg: #F8FAFC;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --indigo: #4F46E5;
+    --indigo-soft: #EEF2FF;
+    --cyan: #0891B2;
+    --cyan-soft: #ECFEFF;
+    --emerald: #059669;
+    --emerald-soft: #ECFDF5;
+    --amber: #D97706;
+    --amber-soft: #FFFBEB;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #0B1120;
+    color: var(--navy);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .deck {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    padding: 24px 0 64px;
+  }
+
+  .slide {
+    width: 1280px;
+    height: 720px;
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+    padding: 40px 56px 48px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    border-radius: 6px;
+  }
+
+  .slide.dark {
+    background: radial-gradient(circle at 80% 20%, #1E293B 0%, #0F172A 55%, #090E1A 100%);
+    color: #F8FAFC;
+  }
+
+  .slide-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 12px;
+  }
+
+  .slide-title-group h2 {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--navy);
+  }
+
+  .slide-title-group .subtitle {
+    font-size: 15px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .pill-indigo { background: var(--indigo-soft); color: var(--indigo); }
+  .pill-emerald { background: var(--emerald-soft); color: var(--emerald); }
+  .pill-amber { background: var(--amber-soft); color: var(--amber); }
+
+  .slide-footer {
+    position: absolute;
+    bottom: 16px;
+    left: 56px;
+    right: 56px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .slide.dark .slide-footer { color: rgba(248, 250, 252, 0.55); }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .grid-2-wide {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 22px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .card h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card p, .card li {
+    font-size: 15.5px;
+    line-height: 1.5;
+    color: var(--slate);
+  }
+
+  .card ul {
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #F1F5F9;
+    color: var(--slate);
+  }
+
+  .tag-indigo { background: var(--indigo-soft); color: var(--indigo); }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+
+  th {
+    text-align: left;
+    padding: 8px 10px;
+    background: #F1F5F9;
+    color: var(--navy);
+    font-weight: 700;
+    border-bottom: 2px solid var(--border);
+  }
+
+  td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--slate);
+  }
+
+  tr.highlight td {
+    background: #EEF2FF;
+    font-weight: 700;
+    color: var(--navy);
+  }
+
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .pipe-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .pipe-label {
+    width: 155px;
+    flex-shrink: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+
+  .pipe-label span {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .pipe-box {
+    flex: 1;
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 9px 10px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy);
+  }
+
+  .pipe-box.accent { background: var(--indigo-soft); border-color: #C7D2FE; color: #3730A3; }
+  .pipe-box.cyan { background: var(--cyan-soft); border-color: #A5F3FC; color: #155E75; }
+  .pipe-arrow { color: var(--muted); font-weight: 700; font-size: 15px; }
+
+  .fig-box {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .fig-box img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 6px;
+  }
+
+  .fig-cap {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 6px;
+    text-align: center;
+  }
+
+  /* Cover */
+  .cover-center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    max-width: 980px;
+  }
+
+  .cover-kicker {
+    display: inline-block;
+    width: fit-content;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(79, 70, 229, 0.25);
+    border: 1px solid rgba(129, 140, 248, 0.4);
+    color: #C7D2FE;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 22px;
+  }
+
+  .cover-title {
+    font-size: 50px;
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    color: #FFFFFF;
+    margin-bottom: 16px;
+  }
+
+  .cover-sub {
+    font-size: 20px;
+    color: #CBD5E1;
+    line-height: 1.45;
+    margin-bottom: 36px;
+  }
+
+  .authors-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .author-card {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+
+  .author-card .name { font-size: 15px; font-weight: 700; color: #FFFFFF; }
+  .author-card .id {
+    font-size: 13px;
+    color: #94A3B8;
+    margin-top: 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .agenda-bar { display: flex; gap: 12px; flex-wrap: wrap; }
+
+  .agenda-chip {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #E2E8F0;
+  }
+
+  .agenda-chip strong { color: #818CF8; }
+
+  /* Giant DEMO */
+  .demo-center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .demo-word {
+    font-size: 204px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    background: linear-gradient(135deg, #FFFFFF 0%, #A5B4FC 50%, #38BDF8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 18px;
+  }
+
+  .demo-sub { font-size: 22px; color: #94A3B8; font-weight: 500; }
+
+  .callout {
+    background: var(--indigo-soft);
+    border-left: 4px solid var(--indigo);
+    padding: 12px 16px;
+    border-radius: 6px;
+    font-size: 14.5px;
+    color: var(--navy);
+    line-height: 1.45;
+  }
+
+  .callout.amber { background: var(--amber-soft); border-left-color: var(--amber); }
+  .callout.emerald { background: var(--emerald-soft); border-left-color: var(--emerald); }
+
+  .controls {
+    position: fixed;
+    bottom: 16px;
+    right: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(15, 23, 42, 0.9);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    z-index: 100;
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+
+  .controls button {
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .controls button:hover { background: rgba(255,255,255,0.25); }
+
+  @page { size: 1280px 720px; margin: 0; }
+
+  @media print {
+    body { background: none; }
+    .deck { padding: 0; gap: 0; display: block; }
+    .slide {
+      box-shadow: none;
+      border-radius: 0;
+      page-break-after: always;
+      break-after: page;
+    }
+    .slide:last-child { page-break-after: auto; break-after: auto; }
+    .controls { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- SLIDE 1: COVER -->
+  <section class="slide dark">
+    <div class="cover-center">
+      <div class="cover-kicker">Deep Learning Integrative Activity</div>
+      <h1 class="cover-title">Image and Synthetic Text Classification on Fashion-MNIST</h1>
+      <p class="cover-sub">CNN, RNN, and Multimodal Fusion with Grad-CAM Interpretability</p>
+
+      <div class="authors-grid">
+        <div class="author-card">
+          <div class="name">Lucas Alejandro Barkovich Carreño</div>
+          <div class="id">A01667826</div>
+        </div>
+        <div class="author-card">
+          <div class="name">Arturo Emiliano García Fuentes</div>
+          <div class="id">A01661034</div>
+        </div>
+        <div class="author-card">
+          <div class="name">Omar José Bolaños Valencia</div>
+          <div class="id">A01668319</div>
+        </div>
+      </div>
+
+      <div class="agenda-bar">
+        <div class="agenda-chip"><strong>1.</strong> Architecture (3 min)</div>
+        <div class="agenda-chip"><strong>2.</strong> Live Demo (4 min)</div>
+        <div class="agenda-chip"><strong>3.</strong> Error &amp; Grad-CAM (3 min)</div>
+        <div class="agenda-chip"><strong>4.</strong> Takeaways (2 min)</div>
+        <div class="agenda-chip"><strong>+</strong> Q&amp;A (3 min)</div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Fashion-MNIST · CNN + RNN + Multimodal</span>
+      <span>1 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: DATA & PROTOCOLS -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title-group">
+        <h2>Data Partitions &amp; Synthetic Text Pipeline</h2>
+        <div class="subtitle">Separated evaluation protocols and leak-free text generation</div>
+      </div>
+      <span class="pill pill-indigo">Architecture · 3 min</span>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Evaluation Protocols <span class="tag">28×28 grayscale · 10 classes</span></h3>
+        <ul>
+          <li><strong>Why two protocols:</strong> 7,918 overlap matches between Kaggle test CSV and Keras train.</li>
+          <li><strong>Keras Protocol (Individual):</strong>
+            <ul>
+              <li><em>Lucas:</em> 60k train / 10k test (monitored).</li>
+              <li><em>Arturo:</em> 54k train / 6k val (seed 42) / 10k held-out test.</li>
+            </ul>
+          </li>
+          <li><strong>Kaggle CSV Protocol (Team):</strong> 48k train / 12k val (seed 42) / 10k test.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Synthetic Spanish Corpus <span class="tag tag-indigo">112-word vocab · len 48</span></h3>
+        <ul>
+          <li><strong>Generator:</strong> Class shape + detail phrase (no class names) + image brightness (thresholds 85, 160).</li>
+          <li><strong>Split-specific templates:</strong> 3 train, 2 val, 2 test → <strong>0 exact matches</strong> across splits.</li>
+        </ul>
+        <table style="margin-top: 14px;">
+          <thead>
+            <tr><th>Split</th><th class="num">Rows</th><th class="num">Unique strings</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Training</td><td class="num">48,000</td><td class="num">707</td></tr>
+            <tr><td>Validation</td><td class="num">12,000</td><td class="num">461</td></tr>
+            <tr><td>Test</td><td class="num">10,000</td><td class="num">460</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>Image &amp; Synthetic Text Classification on Fashion-MNIST</span>
+      <span>2 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: CNN ARCHITECTURES -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title-group">
+        <h2>Convolutional Architectures (CNN)</h2>
+        <div class="subtitle">Individual custom models vs. baselines and shared Kaggle benchmark</div>
+      </div>
+      <span class="pill pill-indigo">Architecture · 3 min</span>
+    </div>
+
+    <div class="grid-3" style="margin-bottom: 16px;">
+      <div class="card">
+        <h3>Lucas CNN <span class="tag tag-indigo">17.8k params</span></h3>
+        <ul>
+          <li>2× Conv(32, 3×3) + <strong>BN + GELU</strong> + MaxPool.</li>
+          <li>Dropout (0.25) → Dense(10).</li>
+          <li><em>Baseline:</em> LeNet (61.7k, Sigmoid).</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Arturo CNN <span class="tag tag-indigo">148.1k params</span></h3>
+        <ul>
+          <li>5× Conv (32→128) + <strong>GroupNorm + Swish</strong>.</li>
+          <li>SpatialDropout + <strong>GAP</strong> → Dense(64→10).</li>
+          <li><em>Baseline:</em> Compact AlexNet (154.5k, ReLU).</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Omar CNN <span class="tag tag-indigo">5.58M params</span></h3>
+        <ul>
+          <li>2× Conv(32, ReLU) + <strong>stride-1 MaxPool</strong>.</li>
+          <li>Flatten(21,632) → Dense(256, 128) + BN + Drop.</li>
+          <li>Dense head holds &gt;99% of parameters.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card" style="flex: 0 0 auto;">
+      <h3>Shared Kaggle Benchmark (3 Models)</h3>
+      <div class="grid-3" style="gap: 14px;">
+        <div style="background:#F8FAFC; padding:12px 14px; border-radius:8px; border:1px solid var(--border);">
+          <strong style="font-size:14px;">Group LeNet (61.7k)</strong>
+          <p style="font-size:13.5px; margin-top:4px;">2× Conv(5×5) + AvgPool + Tanh</p>
+        </div>
+        <div style="background:#F8FAFC; padding:12px 14px; border-radius:8px; border:1px solid var(--border);">
+          <strong style="font-size:14px;">Custom CNN (1.64M)</strong>
+          <p style="font-size:13.5px; margin-top:4px;">1× Conv(32) + stride-2 Pool + Dense(256, 128)</p>
+        </div>
+        <div style="background:var(--indigo-soft); padding:12px 14px; border-radius:8px; border:1px solid #C7D2FE;">
+          <strong style="font-size:14px; color:#3730A3;">Compact VGG (469.1k) ★</strong>
+          <p style="font-size:13.5px; margin-top:4px; color:#312E81;">2×(2 Conv 3×3 + BN + Pool + Drop) → Dense(128)</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>Image &amp; Synthetic Text Classification on Fashion-MNIST</span>
+      <span>3 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: RNN & MULTIMODAL -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title-group">
+        <h2>RNN Text Classifiers &amp; Multimodal Fusion</h2>
+        <div class="subtitle">Sequential text pipelines and late-fusion MLP–LSTM</div>
+      </div>
+      <span class="pill pill-indigo">Architecture · 3 min</span>
+    </div>
+
+    <div class="card" style="flex: 1; justify-content: center; gap: 6px;">
+      <div class="pipe-row">
+        <div class="pipe-label">Mean Baseline<span>2,666 params</span></div>
+        <div class="pipe-box">Word IDs</div><span class="pipe-arrow">→</span>
+        <div class="pipe-box accent">Embedding (112×16)</div><span class="pipe-arrow">→</span>
+        <div class="pipe-box">GlobalAvgPool</div><span class="pipe-arrow">→</span>
+        <div class="pipe-box">Dense 32 → 10</div>
+      </div>
+
+      <div class="pipe-row">
+        <div class="pipe-label">GRU<span>9,354 params</span></div>
+        <div class="pipe-box">48 Tokens</div><span class="pipe-arrow">→</span>
+        <div class="pipe-box accent">Embedding 16 (mask 0)</div><span class="pipe-arrow">→</span>
+        <div class="pipe-box cyan">GRU 32 (drop 0.2)</div><span class="pipe-arrow">→</span>
+        <div class="pipe-box">Dense 64 + Drop → 10</div>
+      </div>
+
+      <div class="pipe-row">
+        <div class="pipe-label">Stacked LSTM<span>38,954 params</span></div>
+        <div class="pipe-box">48 Tokens</div><span class="pipe-arrow">→</span>
+        <div class="pipe-box accent">Embedding 16 (mask 0)</div><span class="pipe-arrow">→</span>
+        <div class="pipe-box cyan">LSTM 64 → 32 → 16</div><span class="pipe-arrow">→</span>
+        <div class="pipe-box">Dense 32 → 10</div>
+      </div>
+
+      <hr style="border:none; border-top:1px dashed var(--border); margin: 10px 0;" />
+
+      <div style="display:flex; align-items:center; gap: 10px;">
+        <div class="pipe-label">Paired MLP–LSTM<span>253,898 params</span></div>
+        <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="pipe-box">784 Pixels</div><span class="pipe-arrow">→</span>
+            <div class="pipe-box">MLP 256 (BN + Drop)</div><span class="pipe-arrow">→</span>
+            <div class="pipe-box accent">Dense 128</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="pipe-box">48 Tokens</div><span class="pipe-arrow">→</span>
+            <div class="pipe-box accent">Embedding 16</div><span class="pipe-arrow">→</span>
+            <div class="pipe-box cyan">LSTM 32</div>
+          </div>
+        </div>
+        <span class="pipe-arrow">→</span>
+        <div class="pipe-box accent" style="flex:0 0 155px;">Concat (160)<br/>Dense 64 + Drop</div>
+        <span class="pipe-arrow">→</span>
+        <div class="pipe-box" style="flex:0 0 110px;">Dense 10<br/>Softmax</div>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top: 14px;">
+      <strong>Paired design:</strong> Image and text from the exact same Kaggle CSV row meet at the 160-unit concatenation layer.
+    </div>
+
+    <div class="slide-footer">
+      <span>Image &amp; Synthetic Text Classification on Fashion-MNIST</span>
+      <span>4 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: HYPERPARAMETERS -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title-group">
+        <h2>Training Setup &amp; Hyperparameters</h2>
+        <div class="subtitle">Uniform learning rate (1e-3), Sparse Categorical Cross-Entropy, and Early Stopping</div>
+      </div>
+      <span class="pill pill-indigo">Architecture · 3 min</span>
+    </div>
+
+    <div class="grid-2-wide">
+      <div class="card">
+        <h3>Run Configurations</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Run</th>
+              <th>Optimizer</th>
+              <th class="num">Batch</th>
+              <th class="num">Epochs</th>
+              <th>Callback</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Lucas CNN &amp; LeNet</td><td>Adam (1e-3)</td><td class="num">64</td><td class="num">10</td><td>None</td></tr>
+            <tr><td>Arturo CNN &amp; AlexNet</td><td>AdamW (1e-3, wd 1e-4)</td><td class="num">128</td><td class="num">10</td><td>None</td></tr>
+            <tr><td>Omar CNN &amp; Benchmark</td><td>Adam (1e-3)</td><td class="num">256</td><td class="num">100</td><td>EarlyStopping (p=10)</td></tr>
+            <tr><td>Mean-embedding</td><td>Adam (1e-3)</td><td class="num">256</td><td class="num">10</td><td>None</td></tr>
+            <tr><td>GRU &amp; Stacked LSTM</td><td>Adam (1e-3)</td><td class="num">256</td><td class="num">15</td><td>EarlyStopping (p=10)</td></tr>
+            <tr><td>Paired MLP–LSTM</td><td>Adam (1e-3)</td><td class="num">32</td><td class="num">20</td><td>None</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Key Choices</h3>
+        <ul>
+          <li><strong>Loss:</strong> Sparse Categorical Cross-Entropy (from logits in Arturo's runs).</li>
+          <li><strong>Early Stopping:</strong> Monitors <code>val_loss</code> (patience 10, min delta 0.001, restores best weights).</li>
+          <li><strong>Reproducibility:</strong> Fixed seed 42 for stratified splits; exported <code>.h5</code> weights.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>Image &amp; Synthetic Text Classification on Fashion-MNIST</span>
+      <span>5 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: DEMO -->
+  <section class="slide dark">
+    <div class="demo-center">
+      <div class="demo-word">DEMO</div>
+      <p class="demo-sub">Live Inference on Local Machine · CNN + RNN</p>
+    </div>
+    <div class="slide-footer">
+      <span>Live Code &amp; Inference Demo · 4 min</span>
+      <span>6 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: QUANTITATIVE RESULTS -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title-group">
+        <h2>Experimental Results: Quantitative Comparison</h2>
+        <div class="subtitle">Test accuracy, macro F1, parameter count, and training time</div>
+      </div>
+      <span class="pill pill-emerald">Analysis · 3 min</span>
+    </div>
+
+    <div class="grid-2-wide">
+      <div class="card" style="gap: 14px;">
+        <div>
+          <h3 style="margin-bottom:6px;">Keras Protocol (10k test)</h3>
+          <table>
+            <thead>
+              <tr><th>Model</th><th class="num">Acc</th><th class="num">Macro F1</th><th class="num">Params</th><th class="num">Time</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Lucas CNN</td><td class="num">89.52%</td><td class="num">89.45%</td><td class="num">17.8k</td><td class="num">—</td></tr>
+              <tr><td>Lucas LeNet</td><td class="num">85.54%</td><td class="num">—</td><td class="num">61.7k</td><td class="num">—</td></tr>
+              <tr class="highlight"><td>Arturo CNN</td><td class="num">90.39%</td><td class="num">90.46%</td><td class="num">148.1k</td><td class="num">444.2 s</td></tr>
+              <tr><td>Arturo AlexNet</td><td class="num">89.96%</td><td class="num">89.89%</td><td class="num">154.5k</td><td class="num">48.7 s</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div>
+          <h3 style="margin-bottom:6px;">Kaggle CSV Protocol (10k test)</h3>
+          <table>
+            <thead>
+              <tr><th>Model</th><th>Input</th><th class="num">Acc</th><th class="num">Params</th><th class="num">Time</th></tr>
+            </thead>
+            <tbody>
+              <tr class="highlight"><td>Compact VGG</td><td>Image</td><td class="num">93.88%</td><td class="num">469.1k</td><td class="num">2,533.2 s</td></tr>
+              <tr><td>Omar CNN</td><td>Image</td><td class="num">92.08%</td><td class="num">5.58M</td><td class="num">—</td></tr>
+              <tr><td>Custom Benchmark CNN</td><td>Image</td><td class="num">91.38%</td><td class="num">1.64M</td><td class="num">142.2 s</td></tr>
+              <tr><td>Paired MLP–LSTM</td><td>Img+Text</td><td class="num">90.57%</td><td class="num">253.9k</td><td class="num">—</td></tr>
+              <tr><td>Adapted LeNet</td><td>Image</td><td class="num">89.27%</td><td class="num">61.7k</td><td class="num">136.1 s</td></tr>
+              <tr><td>GRU</td><td>Text</td><td class="num">51.55%</td><td class="num">9.4k</td><td class="num">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Shared Benchmark Validation</h3>
+        <div class="fig-box">
+          <img src="assets/benchmark_validation.png" alt="Benchmark validation curves" />
+          <div class="fig-cap">Compact VGG reaches lowest val loss (0.1852, epoch 13) &amp; highest accuracy (93.88%).</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>Image &amp; Synthetic Text Classification on Fashion-MNIST</span>
+      <span>7 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: CONFUSION MATRICES -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title-group">
+        <h2>Error Analysis: Confusion Matrices</h2>
+        <div class="subtitle">Errors concentrate among visually similar upper-body garments</div>
+      </div>
+      <span class="pill pill-emerald">Analysis · 3 min</span>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <h3>Lucas CNN <span class="tag">Keras Test</span></h3>
+        <div class="fig-box">
+          <img src="assets/lucas_test_confusion.png" alt="Lucas confusion matrix" />
+        </div>
+        <ul style="margin-top:8px;">
+          <li><em>Shirt</em> accuracy: <strong>66.6%</strong>.</li>
+          <li><strong>15.8%</strong> → <em>T-shirt/top</em>, 9.5% → <em>Pullover</em>.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Arturo CNN <span class="tag">Held-out Test</span></h3>
+        <div class="fig-box">
+          <img src="assets/arturo_confusion.png" alt="Arturo confusion matrix" />
+        </div>
+        <ul style="margin-top:8px;">
+          <li><strong>13.4%</strong> <em>T-shirt/top</em> → <em>Shirt</em>.</li>
+          <li><em>Pullover</em> → <em>Shirt</em> (9.2%) &amp; <em>Coat</em> (8.6%).</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Omar CNN <span class="tag">Kaggle Test</span></h3>
+        <div class="fig-box">
+          <img src="assets/group_upper_confusion.png" alt="Omar upper-body confusion" />
+        </div>
+        <ul style="margin-top:8px;">
+          <li><em>Shirt</em> accuracy: <strong>75.1%</strong>.</li>
+          <li><strong>15.8%</strong> → <em>T-shirt/top</em>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>Image &amp; Synthetic Text Classification on Fashion-MNIST</span>
+      <span>8 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: GRAD-CAM -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title-group">
+        <h2>Spatial Interpretability: Grad-CAM Heatmaps</h2>
+        <div class="subtitle">Shared sleeve, shoulder, and silhouette cues explain upper-body errors</div>
+      </div>
+      <span class="pill pill-emerald">Analysis · 3 min</span>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Arturo CNN (Last Swish Activation)</h3>
+        <div class="fig-box">
+          <img src="assets/arturo_gradcam.png" alt="Arturo Grad-CAM" />
+        </div>
+        <p style="margin-top:10px;"><strong>#19 (correct):</strong> both sleeves activate. <strong>#141 (T-shirt → Shirt):</strong> peak activation near right cuff.</p>
+      </div>
+
+      <div class="card">
+        <h3>Lucas CNN (Misclassified Upper-Body Samples)</h3>
+        <div class="fig-box">
+          <img src="assets/lucas_gradcam.png" alt="Lucas Grad-CAM" />
+        </div>
+        <p style="margin-top:10px;">At 28×28 grayscale, outer silhouettes and sleeve boundaries overlap across <em>T-shirt/top</em>, <em>Pullover</em>, <em>Coat</em>, and <em>Shirt</em>.</p>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>Image &amp; Synthetic Text Classification on Fashion-MNIST</span>
+      <span>9 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: OVERFITTING, TEXT & MULTIMODAL -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title-group">
+        <h2>Training Dynamics: Overfitting, RNNs &amp; Multimodal</h2>
+        <div class="subtitle">Train–validation gaps and synthetic corpus limitations</div>
+      </div>
+      <span class="pill pill-amber">Takeaways · 2 min</span>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Text-Only RNNs (GRU &amp; Stacked LSTM)</h3>
+        <div class="fig-box">
+          <img src="assets/recurrent_learning_curves.png" alt="RNN curves" />
+        </div>
+        <p style="margin-top:10px;"><strong>GRU:</strong> 99.92% train vs. 67.91% val and <strong>51.55% test</strong> — sensitive to split-specific templates.</p>
+      </div>
+
+      <div class="card">
+        <h3>Mean-Embedding &amp; Paired MLP–LSTM</h3>
+        <div class="fig-box">
+          <img src="assets/text_and_multimodal_learning_curves.png" alt="Multimodal curves" />
+        </div>
+        <p style="margin-top:10px;"><strong>Paired MLP–LSTM:</strong> 90.57% test (+39.02 pp over GRU), but val loss spikes after epoch 16.</p>
+      </div>
+    </div>
+
+    <div class="callout amber" style="margin-top: 12px;">
+      <strong>Key caveat:</strong> Synthetic text derives from the true class (mean-embedding hits 100% val). Real, label-independent descriptions are needed to prove text resolves visual ambiguity.
+    </div>
+
+    <div class="slide-footer">
+      <span>Image &amp; Synthetic Text Classification on Fashion-MNIST</span>
+      <span>10 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: TAKEAWAYS -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title-group">
+        <h2>Comparative Takeaways &amp; Conclusions</h2>
+        <div class="subtitle">Engineering insights on complexity, generalization, and multimodal design</div>
+      </div>
+      <span class="pill pill-amber">Takeaways · 2 min</span>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <h3>1. Complexity vs. Accuracy</h3>
+        <ul>
+          <li><strong>Compact VGG (93.88%, 469k)</strong> beats Omar CNN (92.08%, 5.58M) with <strong>11.9× fewer params</strong>.</li>
+          <li>Stacked 3×3 convolutions + pooling outperform oversized dense heads.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>2. Generalization</h3>
+        <ul>
+          <li><strong>BN / GroupNorm + Dropout + GAP</strong> stabilize training and curb overfitting.</li>
+          <li><strong>Early Stopping</strong> prevents late-epoch degradation (Omar after epoch 7; RNNs after epoch 1).</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>3. CNN vs. RNN &amp; Next Steps</h3>
+        <ul>
+          <li><strong>CNNs</strong> excel at local spatial cues (sleeves, silhouettes).</li>
+          <li><strong>RNNs</strong> struggle under template shifts with small vocabularies.</li>
+          <li><strong>Next:</strong> Replace MLP image branch with a CNN + use real descriptions.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top: 14px;">
+      <strong>Bottom line:</strong> Architectural efficiency + proper regularization outperform parameter count alone on Fashion-MNIST.
+    </div>
+
+    <div class="slide-footer">
+      <span>Image &amp; Synthetic Text Classification on Fashion-MNIST</span>
+      <span>11 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: THANK YOU -->
+  <section class="slide dark">
+    <div class="demo-center">
+      <div class="demo-word" style="font-size: 132px; letter-spacing: 0.03em;">Thank You!</div>
+      <p class="demo-sub" style="margin-bottom: 26px;">Questions &amp; Answers (3 min)</p>
+      <div class="agenda-bar" style="justify-content: center;">
+        <div class="agenda-chip">Lucas Alejandro Barkovich Carreño · <strong>A01667826</strong></div>
+        <div class="agenda-chip">Arturo Emiliano García Fuentes · <strong>A01661034</strong></div>
+        <div class="agenda-chip">Omar José Bolaños Valencia · <strong>A01668319</strong></div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Image &amp; Synthetic Text Classification on Fashion-MNIST</span>
+      <span>12 / 12</span>
+    </div>
+  </section>
+
+</div>
+
+<div class="controls" id="controls">
+  <button onclick="prevSlide()">←</button>
+  <span id="counter">1 / 12</span>
+  <button onclick="nextSlide()">→</button>
+  <button onclick="window.print()">PDF</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const counter = document.getElementById('counter');
+  let current = 0;
+
+  function goTo(idx) {
+    current = Math.max(0, Math.min(slides.length - 1, idx));
+    slides[current].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    counter.textContent = `${current + 1} / ${slides.length}`;
+  }
+
+  function nextSlide() { goTo(current + 1); }
+  function prevSlide() { goTo(current - 1); }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+      e.preventDefault();
+      nextSlide();
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault();
+      prevSlide();
+    } else if (e.key.toLowerCase() === 'f') {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen();
+      }
+    }
+  });
+</script>
+</body>
+</html>
